@@ -1,0 +1,59 @@
+name: Squad HQ
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check scripts and simulated ESX sessions
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends lua5.4
+          for file in *.lua */*.lua; do luac5.4 -p "$file"; done
+          lua5.4 tests/run.lua
+      - name: Test the squad dashboard
+        run: node --test tests/nui.test.cjs
+
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: mysql:8.0
+            health: mysqladmin ping -h 127.0.0.1
+          - engine: mariadb:10.11
+            health: healthcheck.sh --connect --innodb_initialized
+    services:
+      database:
+        image: ${{ matrix.engine }}
+        env:
+          MYSQL_DATABASE: squad_ci
+          MYSQL_ROOT_PASSWORD: squad_ci_only
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="${{ matrix.health }}"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Lua and the database client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends lua5.4 mysql-client
+      - name: Test fresh installs, live SQL queries and v1 migration
+        env:
+          MYSQL_PWD: squad_ci_only
+        run: bash tests/database.sh
