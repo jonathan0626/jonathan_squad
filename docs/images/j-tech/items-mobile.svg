@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="402" height="348" viewBox="0 0 134 116">
+<title>Item Packs — Preview and redeem</title>
+<defs>
+<linearGradient id="ink" x2=".96" y2="1">
+<stop stop-color="#172d49"/><stop offset="1" stop-color="#0b1629"/>
+</linearGradient>
+<linearGradient id="line" x2=".8" y2="1">
+<stop stop-color="#FFB579" stop-opacity=".6"/><stop offset=".57" stop-color="#436387" stop-opacity=".83"/><stop offset="1" stop-color="#2a4466"/>
+</linearGradient>
+<linearGradient id="glass" x1=".18" x2=".8" y2="1">
+<stop stop-color="#FFB579" stop-opacity=".88"/><stop offset=".6" stop-color="#FFB579" stop-opacity=".4"/><stop offset="1" stop-color="#FFB579" stop-opacity=".08"/>
+</linearGradient>
+<linearGradient id="edge" x2=".75" y2=".9">
+<stop stop-color="#fff"/><stop offset=".85" stop-color="#FFB579"/>
+</linearGradient>
+<radialGradient id="halo">
+<stop stop-color="#FFB579" stop-opacity=".21"/><stop offset="1" stop-color="#FFB579" stop-opacity="0"/>
+</radialGradient>
+</defs><rect x="4.8" y="4.8" width="124.4" height="106.4" rx="15" fill="url(#ink)" stroke="url(#line)" stroke-width="1.35"/><ellipse cx="67.0" cy="47" rx="44" ry="39" fill="url(#halo)"/><g transform="translate(41.72 18.72) scale(0.79)" color="#FFB579" stroke-linecap="round" stroke-linejoin="round"><path d="M32 21C17 21 11 15 14 9C18 2 28 10 32 21C36 10 46 2 50 9C53 15 47 21 32 21Z" fill="url(#glass)" stroke="currentColor" stroke-width="2.5"/><path d="M10 30H54V56H10Z" fill="url(#glass)" stroke="currentColor" stroke-width="2.5"/><path d="M6 20H58V32H6Z" fill="url(#glass)" stroke="currentColor" stroke-width="2.5"/><path d="M28 20H36V56H28Z" fill="#0e2142" stroke="#effaff" stroke-width="1.7"/></g><path transform="translate(105 17) scale(0.78125)" d="M2 14 14 2M3 2H14V13" fill="none" stroke="#FFB579" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/><path fill="#f5f9ff" transform="translate(37.680 94) scale(0.0200000 -0.0200000)" d="M77 0V710H356Q483 710 554 649Q625 588 625 481Q625 410 593 358Q561 306 500 279Q440 251 356 251H217V0ZM217 371H349Q412 371 447 399Q481 427 481 481Q481 535 447 563Q413 590 349 590H217ZM866 -12Q782 -12 731 26Q679 65 679 134Q679 204 723 243Q766 281 854 299L1029 333Q1029 388 1004 416Q979 443 932 443Q887 443 862 423Q836 402 828 363L688 370Q704 456 767 501Q830 547 932 547Q1048 547 1108 490Q1167 432 1167 324V135Q1167 113 1175 105Q1182 98 1197 98H1213V0Q1207 -2 1192 -3Q1178 -5 1164 -5Q1131 -5 1104 6Q1078 17 1062 43Q1047 70 1047 117L1059 108Q1050 73 1024 45Q998 18 958 3Q917 -12 866 -12ZM896 86Q937 86 966 101Q996 117 1013 146Q1029 175 1029 215V243L898 216Q859 208 840 191Q822 174 822 147Q822 118 841 102Q860 86 896 86ZM1505 -12Q1424 -12 1364 22Q1304 57 1271 120Q1238 183 1238 267Q1238 352 1271 414Q1304 477 1364 512Q1424 547 1505 547Q1574 547 1629 522Q1684 498 1718 452Q1752 407 1760 342L1618 335Q1610 385 1580 411Q1550 438 1505 438Q1446 438 1413 393Q1381 348 1381 267Q1381 187 1413 142Q1446 97 1505 97Q1550 97 1581 124Q1611 151 1618 206L1760 200Q1752 135 1719 88Q1685 40 1631 14Q1576 -12 1505 -12ZM1829 0V710H1967V303L2177 535H2345L2136 313L2352 0H2199L2047 233L1967 149V0ZM2662 -12Q2578 -12 2523 11Q2469 34 2441 75Q2413 116 2409 168L2550 174Q2557 134 2582 112Q2608 90 2662 90Q2705 90 2728 104Q2750 118 2750 147Q2750 164 2742 176Q2734 188 2710 196Q2686 205 2640 213Q2557 228 2511 248Q2464 269 2445 300Q2426 331 2426 377Q2426 453 2485 500Q2543 547 2658 547Q2737 547 2787 523Q2838 498 2864 457Q2890 416 2894 365L2755 359Q2754 384 2743 404Q2732 423 2711 434Q2690 445 2656 445Q2613 445 2591 428Q2569 411 2569 382Q2569 361 2578 348Q2587 335 2609 327Q2631 318 2669 312Q2753 300 2802 279Q2851 258 2872 226Q2893 194 2893 149Q2893 71 2830 30Q2768 -12 2662 -12Z"/></svg>

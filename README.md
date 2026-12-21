@@ -95,3 +95,8 @@ node --test tests/nui.test.cjs
 [GitHub Actions](https://github.com/jonathan0626/jonathan_squad/actions) also exercises the Lua queries against disposable SQL services, including fresh installs, failed deliveries and v1 migration. The database fixtures are for isolated CI environments only.
 
 For an in-game check, invite a second character, sign in, redeem one item and verify both the inventory and remaining quota. Close the panel with Esc and confirm that input returns to the game.
+
+<p align="center">
+  <a href="https://github.com/jonathan0626#fivem-scripts"><picture><source media="(max-width: 720px)" srcset="./docs/images/j-tech/all-mobile.svg"><img width="100%" src="./docs/images/j-tech/all.svg" alt="J-Tech Scripts — All 12 FiveM scripts"></picture></a><br>
+  <a href="https://github.com/jonathan0626/jonathan_tp"><picture><source media="(max-width: 720px)" srcset="./docs/images/j-tech/tp-mobile.svg"><img width="33.33%" src="./docs/images/j-tech/tp.svg" alt="Transit Gates — Routes and access"></picture></a><a href="https://github.com/jonathan0626/jonathan_items"><picture><source media="(max-width: 720px)" srcset="./docs/images/j-tech/items-mobile.svg"><img width="33.33%" src="./docs/images/j-tech/items.svg" alt="Item Packs — Preview and redeem"></picture></a><a href="https://github.com/jonathan0626/jonathan_totem"><picture><source media="(max-width: 720px)" srcset="./docs/images/j-tech/totem-mobile.svg"><img width="33.33%" src="./docs/images/j-tech/totem.svg" alt="Revival Totem — Automatic revival"></picture></a>
+</p>
