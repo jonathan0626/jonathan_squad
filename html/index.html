@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https:; img-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+  <title>小隊中心</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <main id="app" hidden aria-label="小隊中心">
+    <header>
+      <h1><svg viewBox="0 0 32 30" aria-hidden="true"><path fill="#7fc1ff" d="m1 9 15-8 15 8-2 6-13-7-13 7z"/><path fill="#3d8bff" d="m5 18 11-6 11 6-2 5-9-5-9 5z"/><path fill="#bddeff" d="m11 25 5-3 5 3-5 4z"/></svg>小隊中心</h1>
+      <nav aria-label="檢視"></nav>
+      <div id="tools"></div>
+    </header>
+    <div id="content"></div>
+    <div id="notice" role="status" hidden></div>
+    <dialog aria-labelledby="dialog-title"></dialog>
+  </main>
+</body>
+</html>
