@@ -1,0 +1,12 @@
+*.cfg
+.env
+.env.*
+*.zip
+*.rar
+*.bak
+*.log
+*.sql.gz
+Thumbs.db
+.DS_Store
+node_modules/
+__pycache__/
