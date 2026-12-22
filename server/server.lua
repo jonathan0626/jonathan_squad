@@ -75,16 +75,16 @@ end
 local function request(player, action, payload)
     local day = Squads.day()
     local member = Squads.member(player.identifier, day)
-    local message
+    local ok, message = true, nil
     if action ~= 'open' then
-        local ok, result = mutate(player, action, payload, member)
-        if not ok then return false, result end
-        message = result
+        ok, message = mutate(player, action, payload, member)
+        -- Bring a rejected purchase back to the current price and quota.
+        if not ok and action ~= 'buy' and action ~= 'refresh' then return false, message end
         day = Squads.day()
         member = Squads.member(player.identifier, day)
     end
     if not current(player) then return false, stale end
-    return true, message, Squads.snapshot(player, member, day)
+    return ok, message, Squads.snapshot(player, member, day)
 end
 
 local function throttle(identifier)

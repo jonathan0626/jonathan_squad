@@ -261,11 +261,11 @@ function actions.decline(player, _, _, args)
 end
 
 function actions.buy(player, member, day, args)
-    return SquadShop.buy(player, member, day, args.id)
+    return SquadShop.buy(player, member, day, args.id, args.quote)
 end
 
-function actions.refresh(player, member, day)
-    return SquadShop.refresh(player, member, day)
+function actions.refresh(player, member, day, args)
+    return SquadShop.refresh(player, member, day, args.quote)
 end
 
 Squads.actions = actions

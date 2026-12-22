@@ -91,8 +91,9 @@ function squad(leader = true) {
     ],
     task: { count: 1, goal: 3, bonus: 50, reward: 10 },
     players: [{ id: 23, name: 'Rio' }],
-    shop: { refreshes: 0, maxRefreshes: 3, cost: 10, items: [
-      { id: 100, name: 'Pack', desc: 'Extra slots', price: 20, limit: 5, bought: 0 },
+    shop: { refreshes: 0, maxRefreshes: 3, cost: 10, quote: 'first', items: [
+      { id: 100, name: 'Pack', desc: 'Extra slots', price: 20, limit: 5, bought: 0,
+        quote: { offer: 'pack', bought: 0 } },
       { id: 101, name: 'Bike', price: 20, limit: 2, bought: 2 },
       { id: 102, name: 'Kit', price: 100, limit: 1, bought: 0 }
     ] },
@@ -144,7 +145,7 @@ test('check-in stays locked until a snapshot arrives, even after transport ackno
   assert.equal(ui.notice.textContent, '完成');
 });
 
-test('purchase displays stock and budget constraints and sends only a confirmed item ID', () => {
+test('purchase shows stock and budget constraints and sends the confirmed offer', () => {
   const ui = mount();
   ui.view(squad());
   ui.click('兌換商店');
@@ -156,7 +157,9 @@ test('purchase displays stock and budget constraints and sends only a confirmed 
   assert.deepEqual(ui.submissions(), []);
   ui.click('兌換');
   ui.confirm();
-  assert.deepEqual(ui.submissions(), [{ id: 7, action: 'buy', payload: { id: 100 } }]);
+  assert.deepEqual(ui.submissions(), [{ id: 7, action: 'buy', payload: {
+    id: 100, quote: { offer: 'pack', bought: 0 }
+  } }]);
 });
 
 test('a shop refresh needs confirmation and the latest snapshot determines availability', () => {
@@ -167,10 +170,56 @@ test('a shop refresh needs confirmation and the latest snapshot determines avail
   ui.click('刷新商品 · 10 點');
   assert.equal(ui.submissions().length, 0);
   ui.confirm();
-  assert.deepEqual(ui.submissions(), [{ id: 7, action: 'refresh', payload: {} }]);
+  assert.deepEqual(ui.submissions(), [{ id: 7, action: 'refresh', payload: {quote:'first'} }]);
   data.shop.cost = false;
   ui.view(data);
   assert.ok(ui.button('無法刷新').disabled);
+});
+
+test('a lost purchase reply offers only a read until a current shop arrives', async () => {
+  const ui = mount();
+  ui.view(squad());
+  ui.click('兌換商店');
+  ui.click('兌換');
+  ui.confirm();
+  ui.view(squad(), 7, { ok:false, verifyShop:true });
+  assert.equal(ui.button('兌換'), undefined);
+  assert.equal(ui.button('刷新商品 · 10 點'), undefined);
+  await ui.click('核對商店資料');
+  assert.deepEqual(ui.submissions().map(x => x.action), ['buy', 'open']);
+  ui.view(squad(), 7, { ok:false });
+  assert.ok(ui.button('核對商店資料'));
+  await ui.click('核對商店資料');
+  const updated = squad();
+  updated.shop.items[0].bought = updated.shop.items[0].quote.bought = 1;
+  ui.view(updated);
+  assert.match(ui.content.textContent, /今日剩餘 4 \/ 5/);
+  ui.click('兌換');
+  ui.confirm();
+  assert.equal(ui.submissions().at(-1).payload.quote.bought, 1);
+});
+
+test('a lost bridge response never retries refresh or unlocks a newer request', async () => {
+  const ui = mount();
+  ui.view(squad());
+  ui.click('兌換商店');
+  const normal = ui.reply;
+  ui.reply = () => Promise.reject(new Error('lost'));
+  ui.click('刷新商品 · 10 點');
+  ui.confirm();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(ui.button('核對商店資料'));
+  assert.deepEqual(ui.submissions().map(x => x.action), ['refresh']);
+  let fail;
+  ui.reply = () => new Promise((_, reject) => { fail = reject; });
+  const pending = ui.click('核對商店資料');
+  ui.view(squad());
+  ui.reply = normal;
+  await ui.click('重新整理');
+  fail(new Error('late'));
+  await pending;
+  assert.equal(ui.content.inert, true);
+  assert.equal(ui.notice.hidden, true);
 });
 
 test('leaders can edit other members, and removing a member requires separate confirmation', () => {

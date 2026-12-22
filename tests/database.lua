@@ -96,25 +96,36 @@ local function quota()
 end
 
 local view = SquadShop.view(player, member, day)
+local function buyPack(shop)
+    for _, item in ipairs((shop or SquadShop.view(player, member, day)).items) do
+        if item.id == 100 then return SquadShop.buy(player, member, day, 100, item.quote) end
+    end
+    error('Missing pack')
+end
 assert(#view.items == 2 and not view.cost)
 assert(not SquadShop.refresh(player, member, day))
 assert(not SquadShop.buy(player, member, day, 999))
 assert(balance() == 200)
 for i = 1, 5 do
-    assert(SquadShop.buy(player, member, day, 100))
+    assert(buyPack())
+    if i == 1 then
+        assert(not buyPack(view), 'replaying the original confirmation must not debit again')
+        assert(stock.count == 1 and balance() == 180 and quota() == 1)
+        assert(scalar("SELECT COUNT(*) FROM squad_orders") == 1)
+    end
     assert(balance() == 200 - i * 20 and quota() == i)
 end
-assert(not SquadShop.buy(player, member, day, 100))
+assert(not buyPack())
 assert(stock.count == 5 and quota() == 5 and balance() == 100)
 assert(scalar("SELECT COUNT(*) FROM squad_orders WHERE status = 'delivered'") == 5)
 
 day = '2025-01-02'
 execute('UPDATE squad_members SET personal_activity = 15 WHERE id = 1')
-assert(not SquadShop.buy(player, member, day, 100))
+assert(not buyPack())
 assert(quota() == 0 and balance() == 15 and stock.count == 5)
 execute('UPDATE squad_members SET personal_activity = 100 WHERE id = 1')
 player.addInventoryItem = function() end
-assert(not SquadShop.buy(player, member, day, 100))
+assert(not buyPack())
 assert(quota() == 0 and balance() == 100)
 assert(scalar("SELECT COUNT(*) FROM squad_orders WHERE status = 'refunded'") == 1)
 
@@ -123,21 +134,22 @@ level.dailyShowCount = 1
 local before = SquadShop.view(player, member, day)
 assert(#before.items == 1 and before.cost == 10)
 execute('UPDATE squad_members SET personal_activity = 5 WHERE id = 1')
-assert(not SquadShop.refresh(player, member, day))
+assert(not SquadShop.refresh(player, member, day, before.quote))
 assert(SquadShop.view(player, member, day).refreshes == 0 and balance() == 5)
 execute('UPDATE squad_members SET personal_activity = 100 WHERE id = 1')
-assert(SquadShop.refresh(player, member, day))
+assert(SquadShop.refresh(player, member, day, before.quote))
+assert(not SquadShop.refresh(player, member, day, before.quote))
 local after = SquadShop.view(player, member, day)
 assert(#after.items == 1 and after.cost == 20 and after.items[1].id ~= before.items[1].id)
 assert(balance() == 90)
-assert(not SquadShop.buy(player, member, day, before.items[1].id))
+assert(not SquadShop.buy(player, member, day, before.items[1].id, before.items[1].quote))
 assert(balance() == 90)
 level.dailyShowCount = 3
 player.addInventoryItem = function() error('adapter timed out') end
-assert(not SquadShop.buy(player, member, day, 100))
+assert(not buyPack())
 assert(quota() == 1 and balance() == 70)
 assert(scalar("SELECT COUNT(*) FROM squad_orders WHERE status = 'review'") == 1)
-assert(not SquadShop.buy(player, member, day, 100))
+assert(not buyPack())
 assert(quota() == 1 and balance() == 70)
 print('Shop SQL and inventory boundary checks passed')
 dofile('tests/core_db.lua')
