@@ -191,8 +191,25 @@ env.SquadShop.buy = function(_, _, _, id)
     return true, 'ok'
 end
 eq(call(1, 'buy', {id = 100, price = 0}).ok, true, 'shop delegation')
-eq(bought, 100, 'only item ID used')
+eq(bought, 100, 'item ID forwarded independently of any client price')
 eq(nested.ok, false, 'character lock survives yield')
+local confirmed = {offer = 'quote', bought = 2}
+local received
+env.SquadShop.buy = function(_, _, _, _, quote)
+    received = quote
+    return false, 'Updated'
+end
+local rejectedOrder = call(1, 'buy', {id = 100, quote = confirmed})
+eq(received, confirmed, 'forward purchase terms')
+eq(rejectedOrder.ok, false, 'failed order stays a failure')
+eq(rejectedOrder.data.me.points, 40, 'return current points after stale order')
+env.SquadShop.refresh = function(_, _, _, quote)
+    received = quote
+    return false, 'Updated'
+end
+local rejectedRefresh = call(1, 'refresh', {quote = 'original'})
+eq(received, 'original', 'forward refresh terms')
+eq(rejectedRefresh.data.me.points, 40, 'return current points after stale refresh')
 db.single.await = function() error('private-1') end
 local failure = call(1, 'open')
 eq(failure.ok, false, 'database failure')

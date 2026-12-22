@@ -13,6 +13,7 @@ end
 local function send(s, reply)
     SendNUIMessage({
         action = 'view', id = s.id, data = s.data, esc = Config.EnableESCToClose ~= false,
+        verifyShop = s.verifyShop, updated = reply and reply.data ~= nil,
         message = reply and reply.message, ok = not reply or reply.ok == true,
     })
 end
@@ -26,7 +27,11 @@ local function request(s, action, payload)
         if type(reply) ~= 'table' then
             reply = { ok = false, message = '暫時無法取得結果，請重新整理確認。' }
         end
-        if reply.ok and type(reply.data) == 'table' then s.data = reply.data end
+        if type(reply.data) == 'table' and reply.data.me then
+            s.data, s.verifyShop = reply.data, false
+        elseif action == 'buy' or action == 'refresh' then
+            s.verifyShop = true
+        end
         if not s.data then
             close()
             ESX.ShowNotification(reply.message or '暫時無法取得小隊資料。')
@@ -73,6 +78,7 @@ end)
 
 RegisterNUICallback('submit', function(data, cb)
     if not session or data.id ~= session.id or not session.focused or session.pending
+        or (session.verifyShop and (data.action == 'buy' or data.action == 'refresh'))
         or type(data.action) ~= 'string' or type(data.payload) ~= 'table' then
         cb({ ok = false })
         return

@@ -88,6 +88,16 @@ local function daily(player, member, day)
     }
 end
 
+-- Optimistic concurrency check. Match the screen the player
+-- confirmed, but always debit the server price. No character or inventory keys
+-- leave the server. A refresh has item ID zero and its own price.
+local function offer(member, day, shop, id, price, limit)
+    return ('%s:%d:%d:%d:%d:%d:%d'):format(day, member.id, member.level, shop.refreshes,
+        id, price, limit)
+end
+
+local stale = '商店或額度已變更，這次未扣點。請核對最新資料後再確認。'
+
 function SquadShop.view(player, member, day)
     local shop = daily(player, member, day)
     local counts, items = {}, {}
@@ -99,16 +109,22 @@ function SquadShop.view(player, member, day)
         items[#items + 1] = {
             id = id, name = item.name, desc = item.desc, price = item.price,
             limit = item.dailyLimit, bought = counts[id] or 0, icon = item.icon or 'box',
+            quote = {
+                offer = offer(member, day, shop, id, item.price, item.dailyLimit),
+                bought = counts[id] or 0,
+            },
         }
     end
     return {
         items = items, cost = shop.cost, refreshes = shop.refreshes, maxRefreshes = shop.maxRefreshes,
+        quote = shop.cost and offer(member, day, shop, 0, shop.cost, 0),
     }
 end
 
-function SquadShop.refresh(player, member, day)
+function SquadShop.refresh(player, member, day, quote)
     local shop = daily(player, member, day)
     if not shop.cost then return false, '沒有其他商品可刷新，或已達今日上限。' end
+    if quote ~= offer(member, day, shop, 0, shop.cost, 0) then return false, stale end
     if member.personal_activity < shop.cost then return false, '個人活躍度不足。' end
 
     -- A paid refresh always includes an offer outside the previous selection.
@@ -127,7 +143,7 @@ function SquadShop.refresh(player, member, day)
     return true, '商店已刷新。'
 end
 
-local function reserve(player, member, day, shop, id)
+local function reserve(player, member, day, shop, id, bought)
     local item = shop.items[id]
     local key = player.identifier
     MySQL.update.await([[
@@ -140,7 +156,8 @@ local function reserve(player, member, day, shop, id)
     ]], { member.id, key, day, id, item.itemName, item.price })
     assert(receipt and receipt > 0, 'Missing order receipt')
     -- All three changes commit together in one InnoDB statement. Prepared
-    -- orders without a debit are safe even if the process stops here.
+    -- orders without a debit are safe even if the process stops here. The
+    -- expected count prevents a repeat debit if the first reply was lost.
     local changed = MySQL.update.await([[
         UPDATE squad_members m JOIN squads s ON s.id = m.squad_id
         JOIN squad_orders o ON o.member_id = m.id AND o.identifier = m.identifier
@@ -149,8 +166,8 @@ local function reserve(player, member, day, shop, id)
         SET m.personal_activity = m.personal_activity - o.price, q.count = q.count + 1, o.status = 'reserved'
         WHERE o.id = ? AND o.status = 'prepared' AND m.identifier = ? AND m.squad_id = ?
           AND s.level = ? AND m.personal_activity >= o.price AND q.count < ?
-          AND c.refresh_count = ? AND c.item_list = ?
-    ]], { receipt, key, member.squad_id, member.level, item.dailyLimit, shop.refreshes, shop.packed })
+          AND c.refresh_count = ? AND c.item_list = ? AND q.count = ?
+    ]], { receipt, key, member.squad_id, member.level, item.dailyLimit, shop.refreshes, shop.packed, bought })
     if changed and changed > 0 then return receipt end
     MySQL.update.await("DELETE FROM squad_orders WHERE id = ? AND status = 'prepared'", { receipt })
 end
@@ -176,11 +193,14 @@ local function deliver(player, key)
     return 'review'
 end
 
-function SquadShop.buy(player, member, day, id)
+function SquadShop.buy(player, member, day, id, quote)
     if not positive(id) then return false, '商品無效。' end
     local shop = daily(player, member, day)
     local item = shop.items[id]
     if not item or not shop.offered[id] then return false, '這項商品不在今日商店。' end
+    if type(quote) ~= 'table' or quote.offer ~= offer(member, day, shop, id, item.price, item.dailyLimit)
+        or type(quote.bought) ~= 'number' or not math.tointeger(quote.bought)
+        or quote.bought < 0 or quote.bought >= item.dailyLimit then return false, stale end
     if member.personal_activity < item.price then return false, '個人活躍度不足。' end
     if not player.getInventoryItem(item.itemName) or not player.canCarryItem(item.itemName, 1) then
         return false, '無法放入背包，請檢查剩餘空間。'
@@ -190,8 +210,8 @@ function SquadShop.buy(player, member, day, id)
     ]], { player.identifier })
     if open then return false, '尚有待查核的訂單，請聯絡管理員。' end
 
-    local receipt = reserve(player, member, day, shop, id)
-    if not receipt then return false, '已達購買上限或商品狀態已變更。' end
+    local receipt = reserve(player, member, day, shop, id, quote.bought)
+    if not receipt then return false, stale end
     -- ESX inventory is outside MySQL. Only refund a confirmed non-delivery.
     -- An exception after a possible grant needs reconciliation, never replay.
     local ok, outcome = pcall(deliver, player, item.itemName)

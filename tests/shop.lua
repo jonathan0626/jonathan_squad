@@ -56,7 +56,9 @@ local function fixture()
         elseif sql:find('INSERT INTO squad_shop') then
             f.counters[args[2]] = f.counters[args[2]] or 0
         elseif sql:find("SET m.personal_activity = m.personal_activity %- o.price") then
-            if f.balance < f.price or f.counters[f.id] >= args[5] or args[7] ~= f.row.item_list then return 0 end
+            assert(sql:find('AND q.count = ?', 1, true))
+            if f.balance < f.price or f.counters[f.id] >= args[5] or args[7] ~= f.row.item_list
+                or f.counters[f.id] ~= args[8] then return 0 end
             f.state = 'reserved'
             f.balance, f.counters[f.id] = f.balance - f.price, f.counters[f.id] + 1
         elseif sql:find("o.status = 'refunded'") then
@@ -77,8 +79,15 @@ local function fixture()
     assert(loadfile('config.lua', 't', f))()
     assert(loadfile('server/shop.lua', 't', f))()
     f.view = function() return f.SquadShop.view(f.player, f.member, f.day) end
-    f.buy = function(id) return f.SquadShop.buy(f.player, f.member, f.day, id) end
-    f.refresh = function() return f.SquadShop.refresh(f.player, f.member, f.day) end
+    f.buy = function(id, quote)
+        if not quote then
+            for _, item in ipairs(f.view().items) do
+                if item.id == id then quote = item.quote end
+            end
+        end
+        return f.SquadShop.buy(f.player, f.member, f.day, id, quote)
+    end
+    f.refresh = function(quote) return f.SquadShop.refresh(f.player, f.member, f.day, quote or f.view().quote) end
     return f
 end
 
@@ -148,6 +157,51 @@ do
     eq(f.refresh(), true, 'last refresh')
     eq(f.refresh(), false, 'daily refresh cap')
     eq(f.balance, 40, 'only accepted refreshes charged')
+end
+
+do
+    local f = fixture()
+    local quote = f.view().items[1].quote
+    eq(f.buy(100, quote), true, 'original purchase')
+    eq(f.buy(100, quote), false, 'repeat after lost reply')
+    eq(f.balance, 80, 'one debit')
+    eq(f.stock.count, 1, 'one delivery')
+    eq(f.counters[100], 1, 'one quota slot')
+    eq(f.buy(100), true, 'intentional repeat with updated quota')
+    eq(f.balance, 60, 'second confirmed debit')
+    eq(f.stock.count, 2, 'second confirmed delivery')
+end
+
+do
+    local f = fixture()
+    local quote = f.view().items[1].quote
+    eq(f.SquadShop.buy(f.player, f.member, f.day, 100), false, 'missing quote')
+    for _, count in ipairs({ -1, 0.5, '0', false, 0/0, 5 }) do
+        eq(f.buy(100, {offer = quote.offer, bought = count}), false, 'invalid quoted count')
+    end
+    f.Config.ShopItems[100].price = 30
+    eq(f.buy(100, quote), false, 'price changed')
+    f.Config.ShopItems[100].price = 20
+    f.member.id = 10
+    eq(f.buy(100, quote), false, 'different membership')
+    f.member.id, f.day = 9, '2025-01-02'
+    eq(f.buy(100, quote), false, 'previous day')
+    eq(f.receipts, 0, 'invalid terms rejected before reservation')
+end
+
+do
+    local f = fixture()
+    f.member.level = 2
+    f.Config.ShopLevels[2].dailyShowCount = 1
+    local before = f.view()
+    eq(f.SquadShop.refresh(f.player, f.member, f.day), false, 'missing refresh quote')
+    eq(f.refresh(before.quote), true, 'original refresh')
+    eq(f.refresh(before.quote), false, 'lost refresh reply')
+    eq(f.balance, 90, 'only the confirmed price charged')
+    eq(f.view().refreshes, 1, 'one refresh')
+    eq(f.refresh(), true, 'new price confirmed')
+    eq(f.balance, 70, 'two confirmed refreshes')
+    eq(f.buy(before.items[1].id, before.items[1].quote), false, 'old offer after cycling back')
 end
 
 print(('%d shop checks passed'):format(checks))

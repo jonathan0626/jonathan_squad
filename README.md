@@ -72,6 +72,12 @@ Only the configured ESX admin group can run these commands. A character can belo
 
 ### Order recovery
 
+If a purchase or paid refresh times out, select **核對商店資料** to reload the current balance, offers and daily limits for free. Check your inventory before confirming another purchase. A delayed response never triggers a second order.
+
+Each confirmation refers to a specific game day, membership, squad level, shop revision and price. The server checks those terms and compares the displayed purchase count with the counter in the same SQL update that takes payment. Reusing an old confirmation cannot charge a second time after a successful order. To buy another unit, confirm the updated offer.
+
+When upgrading an existing v2 installation, deploy the server, client and NUI files together. Old menus lack the confirmation details and must be reopened. The v2 database schema stays the same.
+
 The server reserves points and daily quota together. A confirmed delivery failure returns both. Inventory updates happen outside SQL, so an interrupted delivery can require manual review. Unresolved orders block additional purchases for that character.
 
 ```sql

@@ -31,7 +31,7 @@ const icons = {
 };
 const grades = {leader:'隊長',officer:'副隊長',member:'隊員'};
 const emblems = {falcon:'獵鷹',wolf:'野狼',peak:'山峰',bolt:'閃電'};
-const state = { id:null, page:'home', pending:false, data:null, esc:true };
+const state = { id:null, page:'home', pending:false, data:null, esc:true, verifyShop:false };
 let noticeTimer;
 const fmt = n => Number(n || 0).toLocaleString('en-US');
 const rows = data => Array.isArray(data) ? data : [];
@@ -91,8 +91,9 @@ async function post(route, data) {
   if (!result.ok || !(await result.json()).ok) throw new Error(route);
 }
 
-function busy(active) {
-  state.pending = active;
+function busy(ticket) {
+  state.pending = ticket;
+  const active = Boolean(ticket);
   panel.inert = active;
   root.setAttribute('aria-busy',String(active));
 }
@@ -100,13 +101,19 @@ function busy(active) {
 async function submit(action, payload = {}) {
   if (state.pending || state.id == null) return;
   const id = state.id;
+  const ticket = {};
   if (dialog.open) dialog.close();
-  busy(true);
+  busy(ticket);
   notify('');
   try { await post('submit',{id,action,payload}); }
   catch {
-    if (state.id !== id) return;
+    if (state.id !== id || state.pending !== ticket) return;
     busy(false);
+    if (action === 'buy' || action === 'refresh') {
+      state.verifyShop = true;
+      draw();
+      return;
+    }
     notify('未取得操作結果，請重新整理確認。');
   }
 }
@@ -239,9 +246,18 @@ function overview() {
 
 function shopView() {
   const {shop,me} = state.data;
+  if (state.verifyShop) {
+    const review = node('article','shop-review',icon('sync'),
+      node('h2','','尚未確認交易結果'),
+      node('p','soft','請先核對最新點數與購買額度。核對不扣點，也不會重新兌換或刷新商品。'),
+      button('核對商店資料',null,() => submit('open'),'primary'));
+    review.setAttribute('role','status');
+    return [review];
+  }
   const available = typeof shop.cost === 'number';
   const refresh = button(available ? '刷新商品 · ' + shop.cost + ' 點' : '無法刷新','sync',
-    () => confirmAction('刷新商品','消耗 ' + shop.cost + ' 點重新抽取今日商品。已購數量不會歸零。','refresh'),
+    () => confirmAction('刷新商品','消耗 ' + shop.cost + ' 點重新抽取今日商品。已購數量不會歸零。',
+      'refresh',{quote:shop.quote}),
     'quiet',!available || me.points < shop.cost);
   const title = node('div','row shop-heading',
     node('div','points',icon('medal'),'我的點數',node('strong','',fmt(me.points))),
@@ -254,7 +270,8 @@ function shopView() {
     items.append(node('article','item',node('div','product ' + glyph,icon(glyph)),
       node('h2','',item.name),node('p','soft',item.desc),node('small','','今日剩餘 ' + left + ' / ' + item.limit),
       node('div','row',node('strong','price',icon('medal'),fmt(item.price)),button(label,null,
-        () => confirmAction('兌換商品','使用 ' + fmt(item.price) + ' 點兌換「' + item.name + '」？','buy',{id:item.id}),
+        () => confirmAction('兌換商品','使用 ' + fmt(item.price) + ' 點兌換「' + item.name + '」？',
+          'buy',{id:item.id,quote:item.quote}),
         'primary',label !== '兌換'))));
   }
   if (!items.childNodes.length) items.append(node('p','soft','今日尚無商品。'));
@@ -324,6 +341,7 @@ window.addEventListener('message',({data:m}) => {
   if (m?.action !== 'view' || !Number.isSafeInteger(m.id) || !m.data?.me) return;
   const fresh = state.id !== m.id;
   if (fresh) state.page = 'home';
+  state.verifyShop = m.verifyShop === true || (!fresh && m.ok === false && !m.updated && state.verifyShop);
   state.id = m.id;
   state.data = m.data;
   state.esc = m.esc;

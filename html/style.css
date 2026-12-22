@@ -135,6 +135,12 @@ aside { display:grid;grid-template-rows:minmax(146px,1fr) auto;gap:16px;min-widt
 .shop-heading { flex-wrap:wrap;gap:16px;padding:6px 1px }
 .shop-heading .points { gap:12px }
 .shop-heading small { margin-left:auto }
+.shop-review {
+  width:min(100%,400px);margin:auto;display:grid;justify-items:center;gap:14px;
+  padding:clamp(20px,4vw,36px);text-align:center;line-height:1.7
+}
+.shop-review>.icon { width:44px;height:44px;padding:10px;border-radius:50%;background:#28354a;color:var(--gold) }
+.shop-review button { margin-top:5px;min-height:44px }
 .items { display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px }
 .item { padding:15px;display:flex;flex-direction:column }
 .product { margin-bottom:14px;display:grid;place-items:center;height:142px;border-radius:10px;background:radial-gradient(ellipse at 50% 80%,#285580,#112540);color:#93d7ff }
