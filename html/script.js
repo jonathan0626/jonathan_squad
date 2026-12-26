@@ -85,10 +85,17 @@ function notify(text, ok = false) {
 }
 
 async function post(route, data) {
-  const result = await fetch('https://' + GetParentResourceName() + '/' + route, {
-    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
-  });
-  if (!result.ok || !(await result.json()).ok) throw new Error(route);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    const result = await fetch('https://' + GetParentResourceName() + '/' + route, {
+      signal: controller.signal,
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
+    });
+    if (!result.ok || !(await result.json()).ok) throw new Error(route);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function busy(ticket) {
@@ -120,7 +127,10 @@ async function submit(action, payload = {}) {
 
 function exit() {
   if (dialog.open) return dialog.close();
-  post('close',{id:state.id}).catch(() => notify('關閉失敗，請再試一次。'));
+  const id = state.id;
+  post('close',{id}).catch(() => {
+    if (state.id === id) notify('關閉失敗，請再試一次。');
+  });
 }
 
 function modal(title, content, action, onSave, danger = false) {
@@ -348,7 +358,9 @@ window.addEventListener('message',({data:m}) => {
   busy(false);
   draw(!fresh);
   root.hidden = false;
-  if (fresh) post('rendered',{id:m.id}).catch(()=>notify('無法連線，請重新開啟。'));
+  if (fresh) post('rendered',{id:m.id}).catch(() => {
+    if (state.data === m.data && !state.pending) notify('無法連線，請重新開啟。');
+  });
   notify(m.message,m.ok);
 });
 dialog.addEventListener('cancel',e => { e.preventDefault(); dialog.close(); });
@@ -359,6 +371,6 @@ document.addEventListener('keydown', e => {
 
 async function ready(retries = 3) {
   try { await post('ready',{}); }
-  catch { if (retries) setTimeout(() => ready(retries - 1),500); }
+  catch { if (retries) setTimeout(() => { if (root.hidden) ready(retries - 1); },500); }
 }
 if (typeof GetParentResourceName === 'function') ready();
