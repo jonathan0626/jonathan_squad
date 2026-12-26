@@ -47,8 +47,9 @@ function mount() {
   document.createElementNS = (_, tag) => new Element(tag);
   const window = new Element('window');
   const calls = [];
+  const timers = new Set();
   const ui = {
-    app, content, nav, notice, dialog, calls,
+    app, content, nav, notice, dialog, calls, timers,
     reply: () => ({ ok: true, json: () => ({ ok: true }) }),
     send: msg => window.message({ data: msg }),
     view: (data, id = 7, extra = {}) => ui.send({ action: 'view', data, id, esc: true, ...extra }),
@@ -68,14 +69,16 @@ function mount() {
     submissions: () => calls.filter(c => c.route === 'submit').map(c => c.body)
   };
   vm.runInNewContext(script, {
-    document, window, setTimeout() {}, clearTimeout() {},
+    document, window, AbortController,
+    setTimeout(fn) { timers.add(fn); return fn; },
+    clearTimeout(fn) { timers.delete(fn); },
     GetParentResourceName: () => 'custom_squad',
     fetch(url, options) {
       assert.match(url, /^https:\/\/custom_squad\/[a-z]+$/);
       assert.equal(options.method, 'POST');
       const route = url.split('/').pop();
       calls.push({ route, body: JSON.parse(options.body) });
-      return ui.reply(route);
+      return ui.reply(route, options.signal);
     }
   });
   return ui;
@@ -197,6 +200,25 @@ test('a lost purchase reply offers only a read until a current shop arrives', as
   ui.click('兌換');
   ui.confirm();
   assert.equal(ui.submissions().at(-1).payload.quote.bought, 1);
+});
+
+test('a stalled purchase callback times out into read-only verification', async () => {
+  const ui = mount();
+  ui.view(squad());
+  ui.click('兌換商店');
+  const normal = ui.reply;
+  ui.reply = (_, signal) => new Promise((_, reject) => signal.addEventListener('abort', reject));
+  ui.click('兌換');
+  ui.confirm();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(ui.timers.size, 1);
+  for (const fn of ui.timers) fn();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(ui.content.inert, false);
+  assert.equal(ui.button('兌換'), undefined);
+  ui.reply = normal;
+  await ui.click('核對商店資料');
+  assert.deepEqual(ui.submissions().map(x => x.action), ['buy', 'open']);
 });
 
 test('a lost bridge response never retries refresh or unlocks a newer request', async () => {
